@@ -26,9 +26,9 @@ Written in PHP/Laravel and VueJS.
 ### Screenshots:
 
 #### Datacenter view:
-![Datacenter view](https://user-images.githubusercontent.com/666182/156908567-49930926-796d-47bf-b026-5e1347432626.png)
+[![Datacenter view, light mode](resources/images/screenshot-light.webp)](.github/images/datacenter-light.webp)
 
-![Datacenter view](https://user-images.githubusercontent.com/666182/156908568-f45b3c47-c28f-4aba-84e2-8c83e110097e.png)
+[![Datacenter view, dark mode](resources/images/screenshot-dark.webp)](.github/images/datacenter-dark.webp)
 
 ## Deployment
 

@@ -35,8 +35,8 @@
         </p>
     </div>
     <div class="card overflow-hidden">
-        <img src="{{ \Illuminate\Support\Facades\Vite::asset('resources/images/screenshot-light.webp') }}" width="1200" height="1200" loading="lazy" class="dark:hidden" alt="Datacenter page: datastores and hosts usage gauges, then the list of virtual machines">
-        <img src="{{ \Illuminate\Support\Facades\Vite::asset('resources/images/screenshot-dark.webp') }}" width="1200" height="1200" loading="lazy" class="hidden dark:block" alt="Datacenter page: datastores and hosts usage gauges, then the list of virtual machines">
+        <img src="{{ \Illuminate\Support\Facades\Vite::asset('resources/images/screenshot-light.webp') }}" width="1440" height="1568" loading="lazy" class="dark:hidden" alt="Datacenter page: datastores and hosts usage gauges, then the list of virtual machines">
+        <img src="{{ \Illuminate\Support\Facades\Vite::asset('resources/images/screenshot-dark.webp') }}" width="1440" height="1568" loading="lazy" class="hidden dark:block" alt="Datacenter page: datastores and hosts usage gauges, then the list of virtual machines">
     </div>
 </div>
 @endsection

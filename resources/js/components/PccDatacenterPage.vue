@@ -179,7 +179,7 @@
                             <template v-else>
                                 <td class="min-w-44">
                                     <span class="muted text-xs">{{ vm.hostName }}</span>
-                                    <usage-bar v-for="filer in vm.storages" :key="filer.name" :label="filer.isLocal ? 'local' : filer.name" :name="`${filer.name} usage of ${vm.name}`" :value="filer.committed" :max="filer.capacity">
+                                    <usage-bar v-for="filer in vm.storages" :key="filer.name" class="mt-1" :label="filer.isLocal ? 'local' : filer.name" :name="`${filer.name} usage of ${vm.name}`" :value="filer.committed" :max="filer.capacity">
                                         <i v-if="filer.isLocal && !vm.isOvhVm" class="fas fa-exclamation-triangle text-red-700 dark:text-red-400" title="This virtual machine is stored on its host, not on a datastore"></i>
                                         {{ round(filer.committed / 1024) }} of {{ round(filer.capacity / 1024) }} GB
                                     </usage-bar>
