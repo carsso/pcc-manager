@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-my" viewBox="0 0 512 512">
+  <path fill="#c00" d="M0 0h512v512H0z"/>
+  <path fill="#fff" d="M0 36.6h512V512H0z"/>
+  <path fill="#c00" d="M0 73.1h512V512H0z"/>
+  <path fill="#fff" d="M0 109.7h512V512H0z"/>
+  <path fill="#c00" d="M0 146.3h512V512H0z"/>
+  <path fill="#fff" d="M0 182.9h512V512H0z"/>
+  <path fill="#c00" d="M0 219.4h512V512H0z"/>
+  <path fill="#fff" d="M0 256h512v256H0z"/>
+  <path fill="#c00" d="M0 280h255v12.6h257V512H0z"/>
+  <path fill="#fff" d="M0 329.1h512V512H0z"/>
+  <path fill="#c00" d="M0 365.7h512V512H0z"/>
+  <path fill="#fff" d="M0 402.3h512V512H0z"/>
+  <path fill="#c00" d="M0 438.9h512V512H0z"/>
+  <path fill="#fff" d="M0 475.4h512V512H0z"/>
+  <path fill="#006" d="M0 0h256v292.6H0z"/>
+  <path fill="#fc0" d="m172.3 83 5.6 38.6 21.8-32.3-11.7 37.2 33.7-19.6-26.7 28.4 39-3-36.4 14 36.3 14-38.9-3 26.7 28.4-33.7-19.6 11.7 37.2L178 171l-5.6 38.5-5.7-38.5-21.8 32.3 11.7-37.2-33.7 19.6 26.7-28.5-38.9 3.2 36.4-14.1-36.4-14 39 3-26.8-28.4 33.7 19.6-11.7-37.2 21.8 32.3zm-31.7 1.6a67.5 67.5 0 1 0 0 123.4 76 76 0 1 1 0-123.4"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-km" viewBox="0 0 512 512">
+  <path fill="#ffd100" d="M0 0h512v512H0z"/>
+  <path fill="#fff" d="M0 128h512v384H0z"/>
+  <path fill="#ef3340" d="M0 256h512v256H0z"/>
+  <path fill="#003da5" d="M0 384h512v128H0z"/>
+  <path fill="#009639" d="m0 0 426.7 256L0 512z"/>
+  <path fill="#fff" d="M178 139.5a117.3 117.3 0 0 0 0 233 120.9 120.9 0 1 1 0-233"/>
+  <path fill="#fff" d="m178 152.9 14.7 45-38.3-27.8h47.3l-38.3 27.8zm0 53.3 14.7 45-38.3-27.8h47.3l-38.3 27.8zm0 53.4 14.7 45-38.3-27.9h47.3l-38.3 27.9zm0 53.3 14.7 45-38.3-27.8h47.3l-38.3 27.8z"/>
+</svg>
