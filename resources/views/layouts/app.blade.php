@@ -12,7 +12,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @yield('meta')
 
-    @vite(['resources/css/app.css', 'resources/scss/app.scss', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/css/icons.css', 'resources/js/app.js'])
 
     @if (strtoupper(config('app.env')) != 'PRODUCTION')
         <style>

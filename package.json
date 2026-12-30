@@ -6,12 +6,11 @@
         "build": "vite build"
     },
     "devDependencies": {
-        "@vitejs/plugin-vue": "^6.0.9",
-        "axios": "^1.20.0",
-        "laravel-vite-plugin": "^3.2.0",
-        "sass": "^1.104.1",
-        "vite": "^8.3.0",
-        "vue": "^3.5.43"
+        "@vitejs/plugin-vue": "^6.1.2",
+        "axios": "^1.23.0",
+        "laravel-vite-plugin": "^3.2.2",
+        "vite": "^8.4.6",
+        "vue": "^3.5.48"
     },
     "name": "pcc-manager",
     "description": "<p align=\"center\"><a href=\"https://laravel.com\" target=\"_blank\"><img src=\"https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg\" width=\"400\" alt=\"Laravel Logo\"></a></p>",
@@ -24,9 +23,9 @@
         "@fortawesome/fontawesome-free": "^7.3.1",
         "@headlessui/vue": "^1.7.23",
         "@heroicons/vue": "^2.2.0",
-        "@tailwindcss/postcss": "^4.3.3",
-        "flag-icons": "^7.5.0",
-        "postcss": "^8.5.28",
+        "@tailwindcss/postcss": "^4.3.5",
+        "flag-icons": "^7.10.0",
+        "postcss": "^8.5.35",
         "tailwindcss": "^4.3.3"
     },
     "keywords": [],
