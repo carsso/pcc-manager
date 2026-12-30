@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\OvhApiUserProvider;
 use Exception;
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\ResponseException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
@@ -25,15 +25,15 @@ class Controller extends BaseController
     {
         try {
             return $request->user()->ovhApi->get($path);
-        } catch (RequestException $exception) {
+        } catch (ResponseException $exception) {
             if ($this->forgetRejectedToken($exception)) {
                 throw new HttpResponseException(redirect()->to($request->fullUrl()));
             }
             $response = $exception->getResponse();
-            if ($response?->getStatusCode() === 404) {
+            if ($response->getStatusCode() === 404) {
                 abort(404);
             }
-            if ($response?->getStatusCode() === 460) {
+            if ($response->getStatusCode() === 460) {
                 abort(403, json_decode($response->getBody(), true)['message'] ?? '');
             }
             throw $exception;
@@ -43,11 +43,11 @@ class Controller extends BaseController
     /**
      * Forces a new token check on next request when the API says the token isn't valid anymore
      */
-    protected function forgetRejectedToken(RequestException $exception): bool
+    protected function forgetRejectedToken(ResponseException $exception): bool
     {
         $response = $exception->getResponse();
-        $errorCode = json_decode((string) $response?->getBody(), true)['errorCode'] ?? null;
-        if ($response?->getStatusCode() !== 401 && !in_array($errorCode, ['INVALID_CREDENTIAL', 'NOT_CREDENTIAL'])) {
+        $errorCode = json_decode((string) $response->getBody(), true)['errorCode'] ?? null;
+        if ($response->getStatusCode() !== 401 && !in_array($errorCode, ['INVALID_CREDENTIAL', 'NOT_CREDENTIAL'])) {
             return false;
         }
         // A token checked a few seconds ago is valid: redirecting again would loop

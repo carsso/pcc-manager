@@ -6,7 +6,7 @@ use App\OvhApi;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Session;
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\ResponseException;
 use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
 
@@ -37,7 +37,7 @@ class OvhApiUserProvider implements UserProvider
         if (($verified['hash'] ?? null) !== $tokenHash || $verified['at'] < time() - self::VERIFIED_TTL) {
             try {
                 $ovhApi->get('/v1/me');
-            } catch (RequestException $e) {
+            } catch (ResponseException $e) {
                 session()->forget(self::VERIFIED_KEY);
                 if ($throw) {
                     throw $e;

@@ -9,7 +9,7 @@ Test it live on [pcc-manager.com](https://pcc-manager.com)
 _Inspired by the great OVHcloud vScope <sup>
 [link](https://help.ovhcloud.com/csm/en-vmware-using-vscope?id=kb_article_view&sysparm_article=KB0045667)</sup> interface. Not affiliated with OVHcloud._
 
-Written in PHP/Laravel and VueJS. _Depends on [OVHcloud APIs PHP wrapper](https://github.com/ovh/php-ovh)_
+Written in PHP/Laravel and VueJS.
 
 ### Products compatibility
 

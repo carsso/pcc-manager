@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\ResponseException;
 
 class PccController extends Controller
 {
@@ -17,7 +17,7 @@ class PccController extends Controller
             $debug = ['currentCredential' => null, 'userinfo' => $this->ovhGet($request, '/v1/me')];
             try {
                 $debug['currentCredential'] = $request->user()->ovhApi->get('/v1/auth/currentCredential');
-            } catch (RequestException $exception) {
+            } catch (ResponseException $exception) {
                 // Not available with every kind of token
             }
         }

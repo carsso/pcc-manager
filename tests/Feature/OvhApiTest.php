@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\OvhApi;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -68,25 +71,25 @@ class OvhApiTest extends TestCase
     #[DataProvider('endpoints')]
     public function test_login_requests_a_consumer_key(string $endpoint, string $url): void
     {
-        $this->reply((string) time(), '{"consumerKey":"new-key","validationUrl":"https://ovh.test/auth/?credentialToken=abc"}');
+        $this->reply('{"consumerKey":"new-key","validationUrl":"https://ovh.test/auth/?credentialToken=abc"}');
 
         $this->get('/login/'.$endpoint)
             ->assertRedirect('https://ovh.test/auth/?credentialToken=abc')
             ->assertSessionHas('state', 'new-key');
 
-        $this->assertSame(['GET '.$url.'/auth/time', 'POST '.$url.'/auth/credential'], $this->sentUrls());
-        $body = json_decode((string) $this->sent[1]['request']->getBody(), true);
+        $this->assertSame(['POST '.$url.'/auth/credential'], $this->sentUrls());
+        $body = json_decode((string) $this->sent[0]['request']->getBody(), true);
         $this->assertSame(['GET', 'POST', 'PUT', 'DELETE'], array_column($body['accessRules'], 'method'));
         $this->assertSame(route('login.redirect', ['endpoint' => $endpoint]), $body['redirection']);
     }
 
     public function test_read_only_login_only_asks_for_get(): void
     {
-        $this->reply((string) time(), '{"consumerKey":"new-key","validationUrl":"https://ovh.test/auth/?credentialToken=abc"}');
+        $this->reply('{"consumerKey":"new-key","validationUrl":"https://ovh.test/auth/?credentialToken=abc"}');
 
         $this->get('/login/ovh-eu/read-only')->assertRedirect();
 
-        $body = json_decode((string) $this->sent[1]['request']->getBody(), true);
+        $body = json_decode((string) $this->sent[0]['request']->getBody(), true);
         $this->assertSame([['method' => 'GET', 'path' => '/*']], $body['accessRules']);
     }
 
@@ -170,6 +173,84 @@ class OvhApiTest extends TestCase
         $this->assertStringEndsWith('/v1/me', $this->sentUrls()[1]);
     }
 
+    public function test_values_containing_colons_are_kept(): void
+    {
+        $this->reply((string) time(), 'null');
+
+        $this->loggedIn()->call('POST', '/ovhapi/v1/me/note', content: '{"text":"see http://ovh.test"}')->assertOk();
+
+        $this->assertSame('{"text":"see http://ovh.test"}', (string) $this->sent[1]['request']->getBody());
+    }
+
+    public function test_invalid_json_is_refused(): void
+    {
+        $this->loggedIn()->call('POST', '/ovhapi/v1/me/note', content: '{"text"')->assertStatus(400);
+
+        $this->assertSame([], $this->sent);
+    }
+
+    public function test_api_errors_are_forwarded(): void
+    {
+        $this->reply((string) time());
+        $this->api->append(new Response(404, ['Content-Type' => 'application/json'], '{"message":"Unknown"}'));
+
+        $this->loggedIn()->get('/ovhapi/v1/vrack/pn-1')->assertNotFound()->assertExactJson(['message' => 'Unknown']);
+    }
+
+    public function test_network_error_is_reported(): void
+    {
+        $this->reply((string) time());
+        $this->api->append(new ConnectException('Connection refused', new Request('GET', '/')));
+
+        $this->loggedIn()->get('/ovhapi/v1/vrack')->assertStatus(500)->assertJson(['message' => 'Connection refused']);
+    }
+
+    public function test_api_time_is_only_requested_once(): void
+    {
+        $this->reply((string) time(), '[]', '[]');
+
+        $this->loggedIn()->get('/ovhapi/v1/vrack')->assertOk();
+        $this->get('/ovhapi/v1/vrack')->assertOk();
+
+        $this->assertCount(3, $this->sent);
+    }
+
+    public function test_refused_timestamp_is_computed_again(): void
+    {
+        $this->reply((string) time());
+        $this->api->append(new Response(400, [], '{"errorCode":"QUERY_TIME_OUT","message":"Query out of time"}'));
+        $this->reply((string) (time() + 3600), '["pn-1"]');
+
+        $this->loggedIn()->get('/ovhapi/v1/vrack')->assertOk()->assertExactJson(['pn-1']);
+
+        $this->assertEqualsWithDelta(time() + 3600, (int) $this->sent[3]['request']->getHeaderLine('X-Ovh-Timestamp'), 5);
+    }
+
+    /**
+     * Signatures computed with the official SDK (ovh/ovh)
+     */
+    public static function signatures(): array
+    {
+        return [
+            ['GET', '/v1/vrack', null, '$1$329b51942caf28fc14f0b0d0e196545737ed7bbd'],
+            ['GET', '/me/bill?date.from=2026-12-01T00%3A00%3A00%2B00%3A00', null, '$1$1d440bd67bec6dba82f09b362a70db126c6a21bb'],
+            ['POST', '/v1/me/note', ['text' => 'é/à "q"', 'count' => 2], '$1$a3e7f05e000b1dd6359aeffe7529e59889a5b44c'],
+            ['PUT', '/v2/iam/policy/1', ['name' => 'http://ovh.test'], '$1$606a161edbbfe649d26cf76a30099941e08e7f9f'],
+            ['DELETE', '/v1/me/note/1', null, '$1$74736a7d623e2496abc1b6b70a07e8d07f19352f'],
+        ];
+    }
+
+    #[DataProvider('signatures')]
+    public function test_signature_is_the_one_of_the_official_sdk(string $method, string $path, ?array $content, string $signature): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::createFromTimestamp(1700000000));
+        $this->reply('1700000500', 'null');
+
+        (new OvhApi('ovh-eu', 'consumer-key'))->request($method, $path, $content);
+
+        $this->assertSame($signature, $this->sent[1]['request']->getHeaderLine('X-Ovh-Signature'));
+    }
+
     #[DataProvider('rejections')]
     public function test_revoked_credential_goes_back_to_login(int $status, string $errorCode): void
     {
@@ -180,7 +261,6 @@ class OvhApiTest extends TestCase
         $this->loggedIn()->get('/vrack')->assertRedirect(url('/vrack'))->assertSessionMissing('token_verified');
 
         $this->app['auth']->forgetGuards();
-        $this->reply((string) time());
         $this->api->append($rejection());
         $this->get('/vrack')->assertRedirect(route('home'));
     }

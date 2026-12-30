@@ -7,7 +7,8 @@ use App\Http\Controllers\Controller;
 use App\OvhApi;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\ResponseException;
+use GuzzleHttp\Exception\TransferException;
 
 class OvhApiController extends Controller
 {
@@ -43,8 +44,8 @@ class OvhApiController extends Controller
         }
         try {
             return $this->tryLogin($endpoint, ['token' => $consumerKey, 'throw' => true]);
-        } catch (RequestException $e) {
-            $json = json_decode((string) $e->getResponse()?->getBody(), true);
+        } catch (ResponseException $e) {
+            $json = json_decode((string) $e->getResponse()->getBody(), true);
             $errorCode = isset($json['errorCode']) ? ' ('.$json['errorCode'].')' : '';
             $error = isset($json['message']) ? $json['message'].$errorCode : $e->getMessage();
             return redirect()->route('home')->withFlashError('A login error has occured : '.$error)->withInput();
@@ -100,29 +101,27 @@ class OvhApiController extends Controller
 
         $content = null;
         $rawJson = $request->getContent();
-        //$rawJson = file_get_contents("php://input");
         if($rawJson) {
-            $json = preg_replace('/(\w+):/i', '"\1":', $rawJson);
-            $content = json_decode($json, true);
+            // Unquoted keys are accepted too
+            $content = json_decode($rawJson, true) ?? json_decode(preg_replace('/(\w+):/i', '"\1":', $rawJson), true);
+            if(!is_array($content)) {
+                return response(['message' => 'Invalid JSON body'], 400);
+            }
         }
 
         $method = $request->getMethod();
 
         $ovhApi = $request->user()->ovhApi;
         try {
-            $result = $ovhApi->$method($uri, $content, $headers);
+            $result = $ovhApi->request($method, $uri, $content, $headers);
             return response($result, 200);
-        } catch (RequestException $exception) {
+        } catch (ResponseException $exception) {
             $this->forgetRejectedToken($exception);
             $response = $exception->getResponse();
-            if ($response != null) {
-                $statusCode = $response->getStatusCode();
-                $contentType = $response->getHeader('Content-Type');
-                $body = $response->getBody()->__toString();
-                return response($body, $statusCode, ['Content-Type' => $contentType]);
-            } else {
-                return response(['message' => $exception->getMessage()], 500);
-            }
+            $contentType = $response->getHeader('Content-Type');
+            return response((string) $response->getBody(), $response->getStatusCode(), ['Content-Type' => $contentType]);
+        } catch (TransferException $exception) {
+            return response(['message' => $exception->getMessage()], 500);
         }
     }
 }
