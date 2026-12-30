@@ -1,48 +1,39 @@
 <template>
     <div class="vracks-page">
-        <transition name="loading-screen">
-            <LoadingScreen v-if="loading" />
-        </transition>
-        <transition name="errors-zone">
-            <errors-zone :errors="errors" v-if="errors" />
-        </transition>
-        <Breadcrumb :pages="breadcrumb" :home-route="homeRoute"></Breadcrumb>
-        <ul role="list" class="grid grid-cols-1 gap-6 sm:grid-cols-1 lg:grid-cols-2 text-center mt-6">
-            <li class="col-span-1" v-for="(vrack, vrackIdx) in window._.orderBy(window._.values(vracks), [(vrack) => vrack.connectedTo ? Object.keys(vrack.connectedTo).length : 0, 'serviceName'], ['desc', 'asc'])" :key="vrackIdx">
-                <div class="bg-white dark:bg-gray-700 rounded-lg shadow relative">
-                    <LoadingBtn @click="loadAll()" :loading="loading"></LoadingBtn>
-                    <div class="px-4 py-4">
-                        <h3 class="mb-1 text-2xl">vRack {{ vrack.serviceName }}</h3>
-                        <div v-if="!Object.keys(vrack).length" class="py-6">
-                            <i class="fas fa-circle-notch fa-spin mr-1"></i> Loading data from OVHcloud API...
-                        </div>
-                        <div v-else>
-                            <h4>{{ vrack.name || vrack.serviceName }}</h4>
-                            <p class="text-gray-500">{{ vrack.description }}</p>
-                            <span class="text-gray-500" v-if="!Object.keys(vrack.connectedTo).length">
-                                <i>This vRack is empty</i>
-                            </span>
-                            <div v-else class="pt-2">
-                                <h4>Connected to : </h4>
-                                <div class="flex items-center justify-between my-1 px-2 py-1 border border-gray-200 dark:border-gray-600 rounded-lg" v-for="(vrackConnection, serviceName) in window._(vrack.connectedTo).toPairs().sortBy(0).fromPairs().value()" :key="serviceName">
-                                    <div class="grow">
-                                        <div>
-                                            <span><i class="fas fa-network-wired"></i> {{ serviceName }}</span>
-                                        </div>
-                                        <div class="text-sm">
-                                            <span class="text-gray-500">Type : {{ vrackConnection.serviceType }}</span>
-                                        </div>
-                                    </div>
-                                    <div class="pl-4">
-                                        <a v-if="vrackConnection.serviceType == 'dedicatedCloud' || vrackConnection.serviceType == 'dedicatedCloudDatacenter'" class="inline-flex items-center px-2 py-1 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" :href="`${pccRoute}/${vrackConnection.dedicatedCloud}`">
-                                            <i class="fas fa-magnifying-glass mr-2"></i>
-                                            PCC
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        <errors-zone :errors="errors" v-if="errors" />
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold">vRacks</h1>
+            <LoadingBtn v-if="vrackNames.length" @click="loadAll()" :loading="loading"></LoadingBtn>
+        </div>
+        <ul role="list" class="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-6">
+            <li v-for="vrack in sortedVracks" :key="vrack.serviceName" class="card">
+                <div class="p-4">
+                    <h2 class="text-lg font-bold break-words">{{ vrack.name || vrack.serviceName }}</h2>
+                    <p v-if="vrack.name" class="muted text-sm">{{ vrack.serviceName }}</p>
+                    <p v-if="vrack.description" class="muted text-sm">{{ vrack.description }}</p>
+                </div>
+                <p v-if="!vrack.services" class="muted border-t border-gray-100 p-4 text-sm dark:border-gray-700">
+                    {{ loading ? "Loading from the OVHcloud API…" : "Could not be loaded from the OVHcloud API." }}
+                </p>
+                <p v-else-if="!vrack.services.length" class="muted border-t border-gray-100 p-4 text-sm dark:border-gray-700">This vRack is empty</p>
+                <div v-else class="relative overflow-x-auto">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Connected to</th>
+                                <th scope="col">Type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="service in vrack.services" :key="service.type + service.name">
+                                <td class="break-all">
+                                    <a v-if="service.pccName" class="link" :href="`${pccRoute}/${service.pccName}`">{{ service.name }}</a>
+                                    <template v-else>{{ service.name }}</template>
+                                </td>
+                                <td class="muted">{{ service.type }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </li>
         </ul>
@@ -50,25 +41,15 @@
 </template>
 
 <script>
-import LoadingScreen from "./LoadingScreen.vue";
-import ErrorsZone from "./ErrorsZone.vue";
 import { httpRequester } from "./compositions/axios/httpRequester.js";
+import { sortBy } from "../lib/utils.js";
 
 export default {
     name: "VracksPage",
 
-    components: {
-        LoadingScreen,
-        ErrorsZone,
-    },
-
     props: {
         vrackNames: {
             type: Array,
-            required: true,
-        },
-        homeRoute: {
-            type: String,
             required: true,
         },
         pccRoute: {
@@ -82,74 +63,57 @@ export default {
     },
 
     setup() {
-        const { loaded, loading, errors, request, get } = httpRequester();
-
-        return {
-            loaded,
-            loading,
-            errors,
-            request,
-            get,
-        };
+        const { loading, errors, get, getList } = httpRequester();
+        return { loading, errors, get, getList };
     },
 
     data() {
         return {
-            vracks: {},
-            breadcrumb: [
-                { name: 'vRacks', href: this.homeRoute+'/vrack', current: true },
-            ],
-            vrackServicesTypes: [],
+            vracks: Object.fromEntries(this.vrackNames.map((serviceName) => [serviceName, { serviceName, services: null }])),
         };
     },
 
+    computed: {
+        sortedVracks() {
+            return sortBy(this.vracks, (vrack) => -(vrack.services?.length || 0), "serviceName");
+        },
+    },
+
     mounted() {
-        this.loadAll(true);
+        this.loadAll();
     },
 
     methods: {
-        async loadAll(force = false) {
-            if (force || !this.loading) {
-                this.loadVracks();
+        async loadAll() {
+            const [schema, vracks] = await Promise.all([this.get(`${this.ovhapiRoute}/v1/vrack.json`), this.getList(`${this.ovhapiRoute}/v1/vrack`)]);
+            for (const vrack of vracks || []) {
+                this.vracks[vrack.serviceName] = { ...vrack, services: this.vracks[vrack.serviceName]?.services || null };
             }
-        },
-
-        async loadVracks() {
-            const vrackSchema = await this.get(`${this.ovhapiRoute}/v1/vrack.json`);
-            this.vrackServicesTypes = vrackSchema.models['vrack.AllowedServiceEnum'].enum;
+            if (!schema) return;
             // Removing vrackServices from the list because API is not available yet
-            this.vrackServicesTypes = this.vrackServicesTypes.filter((serviceType) => serviceType !== 'vrackServices');
-            const vrackNames = await this.get(`${this.ovhapiRoute}/v1/vrack`);
-            for (let vrackName of vrackNames) {
-                this.loadVrack(vrackName);
+            const serviceTypes = schema.models["vrack.AllowedServiceEnum"].enum.filter((type) => type !== "vrackServices");
+            for (const vrackName in this.vracks) {
+                this.loadServices(vrackName, serviceTypes);
             }
         },
 
-        async loadVrack(vrackName) {
-            let vrack = await this.get(`${this.ovhapiRoute}/v1/vrack/${vrackName}`);
-            if (!vrack) return;
-            this.vracks[vrackName] = {};
-            vrack['serviceName'] = vrackName;
-            vrack['connectedTo'] = {};
-            for (let serviceType of this.vrackServicesTypes) {
-                const serviceNames = await this.get(`${this.ovhapiRoute}/v1/vrack/${vrackName}/${serviceType}`);
-                if (serviceNames) {
-                    for (let serviceName of serviceNames) {
-                        let serviceInfo = {};
-                        if(serviceType == 'dedicatedCloud' || serviceType == 'dedicatedCloudDatacenter') {
-                            // Load data only for PCC serviceTypes for now, optimizing the number of API calls
-                            const serviceNameEncoded = encodeURIComponent(encodeURIComponent(serviceName)); // Need to double encode slashes because of laravel routing bug with %2F
-                            serviceInfo = await this.get(`${this.ovhapiRoute}/v1/vrack/${vrackName}/${serviceType}/${serviceNameEncoded}`);
-                        }
-                        serviceInfo.serviceType = serviceType;
-                        vrack['connectedTo'][serviceName] = serviceInfo;
-                    }
-                }
-            }
-            this.vracks[vrackName] = { ...vrack };
+        async loadServices(vrackName, serviceTypes) {
+            const base = `${this.ovhapiRoute}/v1/vrack/${vrackName}`;
+            const services = await Promise.all(
+                serviceTypes.map(async (type) => {
+                    const names = (await this.get(`${base}/${type}`)) || [];
+                    return Promise.all(names.map(async (name) => ({ type, name, pccName: await this.loadPccName(base, type, name) })));
+                })
+            );
+            this.vracks[vrackName].services = sortBy(services.flat(), "name");
+        },
+
+        async loadPccName(base, type, name) {
+            if (type !== "dedicatedCloud" && type !== "dedicatedCloudDatacenter") return null;
+            // Need to double encode slashes because of laravel routing bug with %2F
+            const connection = await this.get(`${base}/${type}/${encodeURIComponent(encodeURIComponent(name))}`);
+            return connection?.dedicatedCloud || null;
         },
     },
 };
 </script>
-
-<style lang="scss" scoped></style>

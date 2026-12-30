@@ -1,105 +1,57 @@
 <template>
     <div class="pccs-page">
-        <transition name="loading-screen">
-            <LoadingScreen v-if="loading" />
-        </transition>
-        <transition name="errors-zone">
-            <errors-zone :errors="errors" v-if="errors" />
-        </transition>
-        <Breadcrumb :pages="breadcrumb" :home-route="homeRoute" :pcc-route="pccRoute" ></Breadcrumb>
-        <ul role="list" class="grid grid-cols-1 gap-6 sm:grid-cols-1 lg:grid-cols-2 text-center mt-6">
-            <li class="col-span-1" v-for="(pcc, pccName) in window._(pccs).toPairs().sortBy(0).fromPairs().value()" :key="pccName">
-                <div class="bg-white dark:bg-gray-700 rounded-lg shadow relative">
-                    <LoadingBtn @click="loadAll()" :loading="loading"></LoadingBtn>
-                    <div class="divide-y divide-gray-200 dark:divide-gray-600 py-2">
-                        <div class="px-4 py-2">
-                            <h3 class="mb-1 text-2xl">{{ pccName }}</h3>
-                            <h4>{{ pcc.description }}</h4>
-                            <div v-if="!Object.keys(pcc).length" class="py-6">
-                                <i class="fas fa-circle-notch fa-spin mr-1"></i> Loading data from OVHcloud API...
-                            </div>
-                            <p v-else>
-                                <a target="_blank" :href="pcc.webInterfaceUrl" class="text-sm font-medium underline text-indigo-600 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-600">{{ pcc.webInterfaceUrl }}</a>
-                            </p>
-                            <div v-if="Object.keys(pcc).length" class="flex items-center justify-between pt-2">
-                                <div class="grow">
-                                    <i class="fas fa-map-marked-alt"></i> Location: {{ pcc.location }}<br />
-                                    Commercial range: {{ pcc.commercialRange }}<br />
-                                    <i class="fas fa-laptop-code"></i> {{ pcc.managementInterface.toUpperCase() }} {{ pcc.version.major + pcc.version.minor }}
-                                </div>
-                                <div class="pl-4">
-                                    <a class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" :href="`${pccRoute}/${pccName}`">
-                                        <i class="fas fa-tasks mr-2"></i>
-                                        Pcc / Tasks
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                        <div v-if="pcc.service && pcc.service.status == 'expired'" class="p-4">
-                            This service is expired
-                        </div>
-                        <div v-if="!pcc.hasOwnProperty('datacenters')" class="p-4">
-                            <i class="fas fa-circle-notch fa-spin mr-1"></i> Loading datacenters from OVHcloud API...
-                        </div>
-                        <div v-else class="flex items-center justify-between px-4 py-2" v-for="(datacenter, datacenterId) in window._(pcc.datacenters).toPairs().sortBy(0).fromPairs().value()" :key="datacenterId">
-                            <div class="grow">
-                                <div>
-                                    <span>
-                                        {{ datacenter.description || datacenter.name }}
-                                    </span>
-                                    <span class="text-gray-500">{{ datacenter.description ? datacenter.name : "#" + datacenterId }}</span>
-                                </div>
-                                <div class="text-sm">
-                                    <span>{{ datacenter.commercialName }}</span>
-                                    <span class="text-gray-500">({{ datacenter.commercialRangeName }})</span>
-                                </div>
-                            </div>
-                            <div class="pl-4">
-                                <a class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" :href="`${pccRoute}/${pccName}/datacenter/${datacenterId}`">
-                                    <i class="fas fa-building mr-2"></i>
-                                    Datacenter
-                                </a>
-                            </div>
-                        </div>
+        <errors-zone :errors="errors" v-if="errors" />
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold">PCCs</h1>
+            <LoadingBtn v-if="pccNames.length" @click="loadAll()" :loading="loading"></LoadingBtn>
+        </div>
+        <ul role="list" class="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-6">
+            <li v-for="{ name, pcc, expired, datacenters } in sortedPccs" :key="name" class="card">
+                <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 p-4">
+                    <div class="min-w-0">
+                        <h2 class="text-lg font-bold break-words"><a :href="`${pccRoute}/${name}`" class="hover:underline">{{ name }}</a></h2>
+                        <p v-if="pcc">{{ pcc.description }}</p>
+                        <a v-if="pcc" target="_blank" rel="noopener" :href="pcc.webInterfaceUrl" class="link text-sm break-all">{{ pcc.webInterfaceUrl }}</a>
                     </div>
+                    <a class="btn btn-soft" :href="`${pccRoute}/${name}`">
+                        <i class="fas fa-tasks" aria-hidden="true"></i>
+                        PCC / Tasks
+                    </a>
+                </div>
+                <dl v-if="pcc" class="facts px-4 pb-4">
+                    <dt>Location</dt>
+                    <dd>{{ pcc.location }}</dd>
+                    <dt>Commercial range</dt>
+                    <dd>{{ pcc.commercialRange }}</dd>
+                    <dt>{{ pcc.managementInterface.toUpperCase() }}</dt>
+                    <dd>{{ pcc.version.major + pcc.version.minor }}</dd>
+                </dl>
+                <p v-if="expired" class="px-4 pb-4 text-sm"><status-label tone="error">This service is expired</status-label></p>
+                <div v-if="!datacenters" class="muted border-t border-gray-100 p-4 text-sm dark:border-gray-700">
+                    {{ loading ? "Loading from the OVHcloud API…" : "Could not be loaded from the OVHcloud API." }}
+                </div>
+                <div v-else v-for="datacenter in sortBy(datacenters, 'datacenterId')" :key="datacenter.datacenterId" class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 p-4 dark:border-gray-700">
+                    <datacenter-name :datacenter="datacenter"></datacenter-name>
+                    <a class="btn btn-primary" :href="`${pccRoute}/${name}/datacenter/${datacenter.datacenterId}`">
+                        <i class="fas fa-building" aria-hidden="true"></i>
+                        Datacenter
+                    </a>
                 </div>
             </li>
         </ul>
-
-        <div class="bg-white dark:bg-gray-700 rounded-lg shadow p-4 text-center mt-6">
-            <p class="mb-4">
-                Check vRacks available on your OVHcloud account.
-            </p>
-            <p>
-                <a class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" :href="`${homeRoute}/vrack`">
-                    <i class="fas fa-network-wired mr-2"></i>
-                    vRacks
-                </a>
-            </p>
-        </div>
     </div>
 </template>
 
 <script>
-import LoadingScreen from "./LoadingScreen.vue";
-import ErrorsZone from "./ErrorsZone.vue";
 import { httpRequester } from "./compositions/axios/httpRequester.js";
+import { sortBy } from "../lib/utils.js";
 
 export default {
     name: "PccsPage",
 
-    components: {
-        LoadingScreen,
-        ErrorsZone,
-    },
-
     props: {
         pccNames: {
             type: Array,
-            required: true,
-        },
-        homeRoute: {
-            type: String,
             required: true,
         },
         pccRoute: {
@@ -113,68 +65,45 @@ export default {
     },
 
     setup() {
-        const { loaded, loading, errors, request, get, getList } = httpRequester();
-
-        return {
-            loaded,
-            loading,
-            errors,
-            request,
-            get,
-            getList,
-        };
+        const { loading, errors, get, getList } = httpRequester();
+        return { loading, errors, get, getList };
     },
 
     data() {
         return {
-            pccs: {},
-            breadcrumb: [],
+            pccs: Object.fromEntries(this.pccNames.map((name) => [name, { name, pcc: null, expired: false, datacenters: null }])),
         };
     },
 
+    computed: {
+        sortedPccs() {
+            return sortBy(this.pccs, "name");
+        },
+    },
+
     mounted() {
-        this.loadAll(true);
+        this.loadAll();
     },
 
     methods: {
-        async loadAll(force = false) {
-            if (force || !this.loading) {
-                this.loadPccs();
-            }
+        sortBy,
+
+        loadAll() {
+            this.pccNames.forEach(this.loadPcc);
         },
 
-        async loadPccs() {
-            for (const pccName of this.pccNames) {
-                this.loadPcc(pccName);
-            }
-        },
         async loadPcc(pccName) {
-            let pcc = await this.get(`${this.ovhapiRoute}/v1/dedicatedCloud/${pccName}`);
-            if (!pcc) return;
-            this.pccs[pccName] = {};
-            let pccService = await this.get(`${this.ovhapiRoute}/v1/dedicatedCloud/${pccName}/serviceInfos`);
-            if(pccService && pccService['status'] != 'ok') {
-                pcc['service'] = pccService;
-                pcc["datacenters"] = [];
-            }
-            let pccDatacenters = {};
-            if (this.pccs && this.pccs[pccName] && this.pccs[pccName]["datacenters"]) {
-                pccDatacenters = this.pccs[pccName]["datacenters"];
-                pcc["datacenters"] = pccDatacenters;
-            }
-            this.pccs[pccName] = { ...pcc };
-            if (pcc) {
-                const datacenters = await this.getList(`${this.ovhapiRoute}/v1/dedicatedCloud/${pccName}/datacenter`);
-                if (!datacenters) return;
-                pcc["datacenters"] = pccDatacenters;
-                for (const datacenter of datacenters) {
-                    pcc["datacenters"][datacenter.datacenterId] = { ...datacenter };
-                }
-                this.pccs[pccName] = { ...pcc };
+            const entry = this.pccs[pccName];
+            const base = `${this.ovhapiRoute}/v1/dedicatedCloud/${pccName}`;
+            await Promise.all([
+                this.get(base).then((pcc) => (entry.pcc = pcc || entry.pcc)),
+                this.get(`${base}/serviceInfos`).then((service) => (entry.expired = service?.status == "expired")),
+                this.getList(`${base}/datacenter`).then((datacenters) => (entry.datacenters = datacenters || entry.datacenters)),
+            ]);
+            if (entry.expired && !entry.datacenters) {
+                entry.datacenters = [];
             }
         },
     },
 };
 </script>
-
-<style lang="scss" scoped></style>

@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/scss/app.scss',
                 'resources/js/app.js',
             ],
+            assets: ['resources/images/**'],
             refresh: true,
         }),
         vue({

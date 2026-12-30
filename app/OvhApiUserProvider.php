@@ -14,6 +14,9 @@ use League\OAuth2\Client\Token\AccessToken;
 
 class OvhApiUserProvider implements UserProvider
 {
+    public const VERIFIED_KEY = 'token_verified';
+    private const VERIFIED_TTL = 300;
+
     public function apiLogin(String $endpoint, ?String $code = null, ?String $state = null)
     {
         if (Cache::has('session_kill_'.session()->getId())) {
@@ -46,22 +49,21 @@ class OvhApiUserProvider implements UserProvider
         session(['endpoint' => $endpoint]);
         session(['token' => $ovhApi->getToken()]);
         
-        $currentCredential = null;
-        try {
-            $currentCredential = $ovhApi->get('/v1/auth/currentCredential');
-        } catch (RequestException $e) {
-        }
-
-        try {
-            $userinfo = $ovhApi->get('/v1/me');
-        } catch (RequestException $e) {
-            return null;
+        // Checking the token costs an API call, don't do it for each proxied request
+        $tokenHash = hash('sha256', (string) $ovhApi->getToken());
+        $verified = session(self::VERIFIED_KEY);
+        if (($verified['hash'] ?? null) !== $tokenHash || $verified['at'] < time() - self::VERIFIED_TTL) {
+            try {
+                $ovhApi->get('/v1/me');
+            } catch (RequestException $e) {
+                session()->forget(self::VERIFIED_KEY);
+                return null;
+            }
+            session([self::VERIFIED_KEY => ['hash' => $tokenHash, 'at' => time()]]);
         }
 
         return new OvhApiUser([
             'id' => Str::random(60),
-            'currentCredential' => $currentCredential,
-            'userinfo' => $userinfo,
             'endpoint' => $endpoint,
             'remember_token' => Str::random(60),
             'ovhApi' => $ovhApi,

@@ -130,6 +130,7 @@ class OvhApiController extends Controller
             $result = $ovhApi->$method($uri, $content, $headers);
             return response($result, 200);
         } catch (RequestException $exception) {
+            $this->forgetRejectedToken($exception);
             $response = $exception->getResponse();
             if ($response != null) {
                 $statusCode = $response->getStatusCode();

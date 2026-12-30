@@ -1,88 +1,57 @@
 <template>
     <div class="pcc-head">
-        <transition name="loading-screen">
-            <LoadingScreen v-if="loading" />
-        </transition>
-        <transition name="errors-zone">
-            <errors-zone :errors="errors" v-if="errors" />
-        </transition>
-        <Breadcrumb :pages="breadcrumb" :home-route="homeRoute" :pcc-route="pccRoute" ></Breadcrumb>
-        <div class="bg-white dark:bg-gray-700 rounded-lg shadow mt-6 text-center relative">
-            <LoadingBtn @click="loadAll()" :loading="loading"></LoadingBtn>
-            <div class="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-gray-600">
-                <div class="py-4 px-2">
-                    <h3 class="mb-1 text-2xl">{{ pccName }}</h3>
-                    <h4>{{ pcc.description }}</h4>
-                    <div>
-                        <a target="_blank" :href="pcc.webInterfaceUrl" class="text-sm font-medium underline text-indigo-600 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-600">{{ pcc.webInterfaceUrl }}</a>
-                    </div>
+        <errors-zone :errors="errors" v-if="errors" />
+        <Breadcrumb :pages="breadcrumb" :home-route="homeRoute"></Breadcrumb>
+        <section class="card mt-4">
+            <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 p-4">
+                <div class="min-w-0">
+                    <h1 class="text-2xl font-bold break-words">{{ pccName }}</h1>
+                    <p>{{ pcc.description }}</p>
+                    <a v-if="pcc.webInterfaceUrl" target="_blank" rel="noopener" :href="pcc.webInterfaceUrl" class="link text-sm break-all">{{ pcc.webInterfaceUrl }}</a>
                 </div>
-                <div class="py-4 px-2">
-                    <div v-if="!Object.keys(pcc).length" class="my-3"><i class="fas fa-circle-notch fa-spin mr-1"></i> Loading pcc from OVHcloud API...</div>
-                    <div v-else>
-                        <i class="fas fa-map-marked-alt"></i> Location: {{ pcc.location }}<br />
-                        Commercial range: {{ pcc.commercialRange }}<br />
-                        <i class="fas fa-laptop-code"></i> {{ pcc.managementInterface.toUpperCase() }} {{ pcc.version.major + pcc.version.minor }}
-                        <template v-if="pcc.upgrades">
-                            <small class="text-yellow-600" v-if="pcc.upgrades.length > 0">
-                                <abbr :title="`Available upgrade(s): ${pcc.upgrades.join(', ')}`">Upgrade available</abbr>
-                            </small>
-                        </template>
-                        <br />
-                        <div v-if="vrack">
-                            <i class="fas fa-network-wired"></i> VMNetwork vRack :
-                            <template v-if="!vrack.pcc">
-                                <template v-if="loading">
-                                    <i class="fas fa-circle-notch fa-spin"></i>
-                                </template>
-                                <template v-else>
-                                    <i class="text-gray-500">no</i>
-                                </template>
-                            </template>
-                            <template v-else-if="vrack.pcc.name">
-                                {{ vrack.pcc.name }}
-                                <a class="text-indigo-600 hover:text-indigo-800" :href="`${homeRoute}/vrack`">
-                                    ({{ vrack.pcc.serviceName }})
-                                </a>
-                            </template>
-                            <template v-else>
-                                <a class="text-indigo-600 hover:text-indigo-800" :href="`${homeRoute}/vrack`">
-                                    {{ vrack.pcc.serviceName }}
-                                </a>
-                            </template>
-                        </div>
-                    </div>
-                </div>
-                <div class="py-4 px-2">
-                    <slot name="third-column"></slot>
-                </div>
+                <LoadingBtn @click="loadAll()" :loading="loading"></LoadingBtn>
             </div>
-        </div>
+            <div class="grid gap-x-8 gap-y-1 border-t border-gray-100 p-4 md:grid-cols-2 dark:border-gray-700">
+                <dl class="facts content-start">
+                    <template v-if="pcc.version">
+                        <dt>Location</dt>
+                        <dd>{{ pcc.location }}</dd>
+                        <dt>Commercial range</dt>
+                        <dd>{{ pcc.commercialRange }}</dd>
+                        <dt>{{ pcc.managementInterface.toUpperCase() }}</dt>
+                        <dd>
+                            {{ pcc.version.major + pcc.version.minor }}
+                            <tone-badge v-if="upgrades.length" tone="warn" class="ml-1">Upgrade available: {{ upgrades.join(", ") }}</tone-badge>
+                        </dd>
+                        <dt>VMNetwork vRack</dt>
+                        <dd><vrack-link :vrack="vrack.pcc" :home-route="homeRoute" :loading="loading"></vrack-link></dd>
+                    </template>
+                    <dd v-else class="muted col-span-2">{{ loading ? "Loading from the OVHcloud API…" : "Could not be loaded from the OVHcloud API." }}</dd>
+                </dl>
+                <dl class="facts content-start">
+                    <slot></slot>
+                </dl>
+            </div>
+        </section>
     </div>
 </template>
 
 <script>
-
 export default {
     name: "PccHead",
-
-    components: {
-    },
 
     props: {
         loading: {
             type: Boolean,
             required: true,
         },
-        loading: {
-            type: Boolean,
-            required: true,
-        },
         loadAll: {
+            type: Function,
             required: true,
         },
         errors: {
-            required: true,
+            type: Object,
+            default: null,
         },
         breadcrumb: {
             type: Array,
@@ -96,17 +65,17 @@ export default {
             type: String,
             required: true,
         },
-        pccRoute: {
-            type: String,
-            required: true,
-        },
         pcc: {
             type: Object,
             required: true,
         },
+        upgrades: {
+            type: Array,
+            required: true,
+        },
         vrack: {
             type: Object,
-            required: false,
+            required: true,
         },
     },
 };

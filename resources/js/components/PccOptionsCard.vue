@@ -1,128 +1,65 @@
 <template>
-    <div class="pcc-options-card bg-white dark:bg-gray-700 rounded-lg shadow text-center relative mt-6">
-        <LoadingBtn @click="loadAll()" :loading="loading"></LoadingBtn>
-        <small class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 absolute top-0 left-0 m-2">{{ (options && Object.keys(options).length) || 0 }}</small>
-        <div class="p-4">
-            <div class="mb-3">{{ title }}</div>
-
-            <div class="shadow overflow-hidden border border-gray-200 dark:border-gray-800 sm:rounded-lg">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
-                    <thead class="bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-500 dark:text-gray-300 tracking-wider">
-                        <tr>
-                            <th scope="col" class="px-1 py-2">State</th>
-                            <th scope="col" class="px-1 py-2">Name</th>
-                        </tr>
-                    </thead>
-                    <tbody class="text-sm bg-white dark:bg-gray-700">
-                        <tr v-if="!options">
-                            <td colspan="2" class="p-4">
-                                <i class="fas fa-circle-notch fa-spin mr-1"></i> Loading from OVHcloud API...
-                            </td>
-                        </tr>
-                        <tr v-else-if="!Object.keys(options).length">
-                            <td colspan="2" class="p-4">
-                                <i>No sector-specific compliance option enabled</i>
-                            </td>
-                        </tr>
-                        <tr v-for="(option, optionIdx) in window._.orderBy(window._.values(options), ['compatible', 'state', 'name'], ['desc', 'desc', 'asc'])" :key="option.name" :class="optionIdx % 2 === 0 ? 'bg-white dark:bg-gray-700' : 'bg-gray-100 dark:bg-gray-800'">
-                            <td class="p-1">
-                                <span class="text-gray-500" v-if="option.state == 'disabled' && option.compatible === false" :title="`Incompatibility reason: ${option.reason && option.reason.message}`">
-                                    <i class="fas fa-circle"></i>
-                                    incompatible
-                                </span>
-                                <span :class="getOptionStateClass(option)" v-else>
-                                    <i class="fas fa-circle"></i>
-                                    {{ option.state }}
-                                </span>
-                            </td>
-                            <td class="p-1">
-                                {{ option.description }}
-                                <small class="text-gray-500"> ({{ option.name }}) </small>
-                                <span class="text-gray-500" v-if="option.version">
-                                    - {{ option.version }}
-                                    <template v-if="option.upgrades">
-                                        <small class="text-yellow-600" v-if="option.upgrades.length > 0"><abbr :title="`Available upgrade(s): ${option.upgrades.join(', ')}`">Upgrade available</abbr></small>
-                                    </template>
-                                </span>
-                                <div v-if="option.suboptions && Object.keys(option.suboptions).length">
-                                    <div class="shadow overflow-hidden border border-gray-200 dark:border-gray-800 sm:rounded-lg">
-                                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
-                                            <tbody class="text-xs bg-white dark:bg-gray-700">
-                                                <tr v-for="(suboption, suboptionIdx) in window._.orderBy(window._.values(option.suboptions), ['compatible', 'state', 'name'], ['desc', 'desc', 'asc'])" :key="suboption.id" :class="suboptionIdx % 2 === 0 ? 'bg-white dark:bg-gray-700' : 'bg-gray-100 dark:bg-gray-800'">
-                                                    <td class="p-1">
-                                                        <span :class="getOptionStateClass(suboption)">
-                                                            <i class="fas fa-circle"></i>
-                                                            {{ suboption.state }}
-                                                        </span>
-                                                        <small class="text-gray-500"> #{{ suboption.id }} </small>
-                                                    </td>
-                                                    <td class="p-1" :title="getSuboptionTitle(suboption)">
-                                                        <template v-if="suboption.domainName">
-                                                            {{ suboption.domainName }}
-                                                            <small class="text-gray-500">
-                                                                <template v-if="suboption.hostname">
-                                                                    <template v-if="suboption.port">
-                                                                        {{suboption.hostname}}:{{suboption.port}}
-                                                                    </template>
-                                                                    <template v-else>
-                                                                        {{suboption.hostname}}
-                                                                    </template>
-                                                                    ({{suboption.ip}})
-                                                                </template>
-                                                                <template v-else>
-                                                                    <template v-if="suboption.port">
-                                                                        {{suboption.ip}}:{{suboption.port}}
-                                                                    </template>
-                                                                    <template v-else>
-                                                                        {{suboption.ip}}
-                                                                    </template>
-                                                                </template>
-                                                                {{ suboption.noSsl ? '(no SSL/TLS)' : '' }}
-                                                            </small>
-                                                        </template>
-                                                        <template v-else>
-                                                            <template v-if="suboption.hostname">
-                                                                <template v-if="suboption.port">
-                                                                    {{suboption.hostname}}:{{suboption.port}}
-                                                                </template>
-                                                                <template v-else>
-                                                                    {{suboption.hostname}}
-                                                                </template>
-                                                                ({{suboption.ip}})
-                                                            </template>
-                                                            <template v-else>
-                                                                <template v-if="suboption.port">
-                                                                    {{suboption.ip}}:{{suboption.port}}
-                                                                </template>
-                                                                <template v-else>
-                                                                    {{suboption.ip}}
-                                                                </template>
-                                                            </template>
-                                                            {{ suboption.noSsl ? '(no SSL/TLS)' : '' }}
-                                                        </template>
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+    <data-card :title="title" :count="options && sortedOptions.length">
+        <div class="relative overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">State</th>
+                        <th scope="col">Name</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <table-message v-if="!sortedOptions.length" :items="options" :loading="loading" :colspan="2" empty="No option available"></table-message>
+                    <tr v-for="option in sortedOptions" :key="option.name">
+                        <td class="w-32">
+                            <span v-if="option.state == 'disabled' && option.compatible === false" :title="`Incompatibility reason: ${option.reason?.message || 'unknown'}`">
+                                <status-label>incompatible</status-label>
+                            </span>
+                            <status-label v-else :tone="optionTone(option.state)">{{ option.state }}</status-label>
+                        </td>
+                        <td>
+                            {{ option.description }}
+                            <span class="muted text-xs">{{ [option.name, option.version].filter(Boolean).join(" ") }}</span>
+                            <tone-badge v-if="option.upgrades?.length" tone="warn" class="ml-1">Upgrade available: {{ option.upgrades.join(", ") }}</tone-badge>
+                            <ul v-if="Object.keys(option.suboptions || {}).length" class="mt-1 space-y-1 text-xs">
+                                <li v-for="suboption in sortBy(option.suboptions, 'state', 'id')" :key="suboption.id" :title="getSuboptionTitle(suboption)" class="flex flex-wrap gap-x-2">
+                                    <status-label :tone="optionTone(suboption.state)">{{ suboption.state }}</status-label>
+                                    <span class="muted">#{{ suboption.id }}</span>
+                                    <span v-if="suboption.domainName">{{ suboption.domainName }}</span>
+                                    <span :class="{ muted: suboption.domainName }">{{ getSuboptionAddress(suboption) }}</span>
+                                </li>
+                            </ul>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
-    </div>
+    </data-card>
 </template>
 
 <script>
+import { optionTone } from "../lib/states.js";
+import { sortBy } from "../lib/utils.js";
+
+const SUBOPTION_FIELDS = {
+    description: "Description",
+    domainName: "Domain name",
+    domainAlias: "Domain alias",
+    username: "Username",
+    ip: "IP",
+    kmsTcpPort: "KMS TCP port",
+    ldapTcpPort: "LDAP TCP port",
+    baseDnForUsers: "Base DN for users",
+    baseDnForGroups: "Base DN for groups",
+    sslThumbprint: "SSL thumbprint",
+};
+
 export default {
     name: "PccOptionsCard",
 
     props: {
         options: {
             type: Object,
-            required: false,
             default: null,
         },
         loading: {
@@ -133,50 +70,29 @@ export default {
             type: String,
             required: true,
         },
-        loadAll: {
-            required: true,
+    },
+
+    computed: {
+        sortedOptions() {
+            return sortBy(this.options, "-compatible", "-state", "name");
         },
     },
 
     methods: {
-        getOptionStateClass(option) {
-            var resultClass = "text-yellow-600";
-            if (option.state) {
-                if (option.state == "enabled") {
-                    resultClass = "text-green-700";
-                } else if (option.state == "delivered") {
-                    resultClass = "text-green-700";
-                } else if (option.state == "error") {
-                    resultClass = "text-red-700";
-                } else if (option.state == "disabled") {
-                    resultClass = "text-red-700";
-                }
-            }
-            return resultClass;
+        optionTone,
+        sortBy,
+
+        getSuboptionAddress({ hostname, ip, port, noSsl }) {
+            const address = (hostname || ip || "") + (port ? `:${port}` : "");
+            return [address, hostname && ip ? `(${ip})` : "", noSsl ? "(no SSL/TLS)" : ""].filter(Boolean).join(" ");
         },
+
         getSuboptionTitle(suboption) {
-            let titleParts = [];
-            let keys = {
-                description: "Description",
-                domainName: "Domain name",
-                domainAlias: "Domain alias",
-                username: "Username",
-                ip: "IP",
-                kmsTcpPort: "KMS TCP port",
-                ldapTcpPort: "LDAP TCP port",
-                baseDnForUsers: "Base DN for users",
-                baseDnForGroups: "Base DN for groups",
-                sslThumbprint: "SSL thumbprint",
-            };
-            for (let key in keys) {
-                if (suboption[key]) {
-                    titleParts.push(`${keys[key]}: ${suboption[key]}`);
-                }
-            }
-            return titleParts.join("\n");
+            return Object.entries(SUBOPTION_FIELDS)
+                .filter(([key]) => suboption[key])
+                .map(([key, label]) => `${label}: ${suboption[key]}`)
+                .join("\n");
         },
     },
 };
 </script>
-
-<style lang="scss" scoped></style>

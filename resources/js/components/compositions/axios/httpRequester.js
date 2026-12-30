@@ -1,104 +1,83 @@
-import { reactive, toRefs } from 'vue';
-import axios from 'axios';
-import CryptoJS from 'crypto-js';
+import { reactive, toRefs } from "vue";
+import axios from "axios";
+
+axios.defaults.headers.common["X-Requested-With"] = "XMLHttpRequest";
 
 // Asks the OVHcloud API for expanded object lists, ie. full objects instead of a list of ids
 const LIST_HEADERS = {
-    'X-Pagination-Mode': 'CachedObjectList-Pages',
-    'X-Pagination-Size': 50000,
+    "X-Pagination-Mode": "CachedObjectList-Pages",
+    "X-Pagination-Size": 50000,
 };
 
+// Each request holds a PHP worker while the OVHcloud API answers, don't take them all
+const MAX_CONCURRENT_REQUESTS = 12;
+let running = 0;
+const waiting = [];
+
+async function limited(callback) {
+    if (running >= MAX_CONCURRENT_REQUESTS) {
+        await new Promise((resolve) => waiting.push(resolve));
+    } else {
+        running++;
+    }
+    try {
+        return await callback();
+    } finally {
+        // The slot is handed over to the next waiting request, if any
+        const next = waiting.shift();
+        next ? next() : running--;
+    }
+}
+
 export function httpRequester() {
-    const _loading = {};
     const state = reactive({
-        loaded: false,
         loading: false,
         errors: null,
     });
+    let pending = 0;
 
-    const get = (url) => { return request({ 'url': url }) };
-    const getList = (url) => { return request({ 'url': url, 'headers': LIST_HEADERS }) };
-    const request = async (config) => {
+    const get = (url, options = {}) => request({ url, method: "get" }, options);
+    const getList = (url, options = {}) => request({ url, method: "get", headers: LIST_HEADERS }, options);
+
+    /** Returns undefined when the request fails, the error being displayed unless it's a silent one */
+    const request = async (config, { silent = false } = {}) => {
+        const key = JSON.stringify(config);
+        pending++;
         state.loading = true;
-        state.loaded = false;
-
-        let hasError = false;
-        let response = null;
-        let hash = CryptoJS.SHA256(JSON.stringify(config));
-        _loading[hash] = true;
         try {
-            response = await axios.request(config);
-            state.loaded = true;
+            const response = await limited(() => axios.request(config));
             if (state.errors) {
-                delete state.errors[hash];
+                delete state.errors[key];
             }
+            return response.data;
         } catch (err) {
-            if (state.errors === null) {
-                state.errors = {};
+            if (!silent) {
+                state.errors = { ...state.errors, [key]: getErrorsFromAxiosException(err) };
             }
-
-            state.errors[hash] = getErrorsFromAxiosException(err);
-            hasError = true;
+        } finally {
+            pending--;
+            state.loading = pending > 0;
         }
-        delete _loading[hash];
-        if (Object.keys(_loading).length === 0) {
-            state.loading = false;
-        }
-
-        if (hasError) {
-            return;
-        }
-        if (response) {
-            if (response.hasOwnProperty('data')) {
-                return response.data;
-            }
-            return response
-        }
-        return {};
-    }
+    };
 
     return { ...toRefs(state), request, get, getList };
 }
 
-export default function getErrorsFromAxiosException(err) {
-    let error = err;
-    if (err.response) {
-        // The request was made and the server responded with a status code
-        // that falls out of the range of 2xx
-        if (err.response.status === 500) {
-            error.message = 'Erreur 500';
-            if (err.response.data.message) {
-                error.message = err.response.data.message;
-            }
-        } else if (err.response.status === 422) {
-            error.message = err.response.data;
-        } else if (err.response.message) {
-            error.message = err.response.message;
-        } else if (err.response.data.message) {
-            error.message = err.response.data.message;
-        } else if (err.response.status) {
-            let message = '';
-            switch (err.response.status) {
-                case 401: message = 'Authentication rquired'; break;
-                case 403: message = 'Access refused'; break;
-                case 404: message = 'Page not found'; break;
-                case 405: message = 'Method not allowed'; break;
-                case 419: message = 'Invalid CSRF token'; break;
-                default:
-                    message = 'Error ' + err.response.status;
-            }
-            error.message = message;
-        } else {
-            error.message = 'Loading error';
-        }
-    } else if (err.request) {
-        // The request was made but no response was received
-        // `err.request` is an instance of XMLHttpRequest in the browser and an instance of
-        // http.ClientRequest in node.js
-        error.message = 'Request failed !';
-    } else {
-        // Something happened in setting up the request that triggered an Error
-        error.message = err.message;
-    }
-    return error;
+const STATUS_MESSAGES = {
+    401: "Your session has expired, please sign in again",
+    403: "Access refused",
+    404: "Page not found",
+    405: "Method not allowed",
+    419: "Your session has expired, please reload the page",
 };
+
+export default function getErrorsFromAxiosException(err) {
+    const { config, response, request } = err;
+    let message = err.message;
+    if (response) {
+        message = response.data?.message || STATUS_MESSAGES[response.status] || `Error ${response.status}`;
+    } else if (request) {
+        message = "No answer from the server, check your connection";
+    }
+    return { config, message, errors: response?.data?.errors };
+}

@@ -26,7 +26,6 @@
     <navbar
         app-name="{{ config('app.name') }}"
         :is-dev="{{ strtoupper(config('app.env')) != 'PRODUCTION' ? 'true' : 'false' }}"
-        vrack-route="{{ route('vrack') }}"
         home-route="{{ route('home') }}"
         logout-route="{{ route('logout') }}"
         :routes='@json(auth()->check() ? $authRoutes : $publicRoutes)'

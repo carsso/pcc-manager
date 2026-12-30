@@ -1,2 +1,96 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+    ::selection {
+        @apply bg-indigo-200 text-indigo-950 dark:bg-indigo-500 dark:text-white;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-indigo-500;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
+@layer components {
+    .page {
+        @apply mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8;
+    }
+
+    .card {
+        @apply rounded-lg bg-white shadow dark:bg-gray-800;
+    }
+
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-default disabled:opacity-60;
+    }
+
+    .btn-primary {
+        @apply bg-indigo-600 text-white hover:bg-indigo-700;
+    }
+
+    .btn-soft {
+        @apply bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-gray-700 dark:text-indigo-200 dark:hover:bg-gray-600;
+    }
+
+    .link {
+        @apply text-indigo-600 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-800 hover:decoration-current dark:text-indigo-300 dark:decoration-indigo-500 dark:hover:text-indigo-100;
+    }
+
+    .muted {
+        @apply text-gray-500 dark:text-gray-400;
+    }
+
+    .facts {
+        @apply grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm;
+
+        dt {
+            @apply text-gray-500 dark:text-gray-400;
+        }
+
+        dd {
+            @apply min-w-0 break-words;
+        }
+    }
+
+    .data-table {
+        @apply w-full text-left text-sm tabular-nums;
+
+        th {
+            @apply bg-gray-50 px-3 py-2 text-xs font-semibold whitespace-nowrap text-gray-600 dark:bg-gray-700/50 dark:text-gray-300;
+        }
+
+        td {
+            @apply px-3 py-2 align-top;
+        }
+
+        th:first-child,
+        td:first-child {
+            @apply pl-4;
+        }
+
+        th:last-child,
+        td:last-child {
+            @apply pr-4;
+        }
+
+        tbody tr {
+            @apply border-t border-gray-100 dark:border-gray-700;
+        }
+
+        tbody tr:hover {
+            @apply bg-gray-50 dark:bg-gray-700/40;
+        }
+
+        .num {
+            @apply text-right;
+        }
+    }
+}
