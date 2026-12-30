@@ -3,40 +3,22 @@
 namespace App;
 
 use App\OvhApi;
-use Ovh\Api as OvhApiLegacy;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Session;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
-use League\OAuth2\Client\Token\AccessToken;
 
 class OvhApiUserProvider implements UserProvider
 {
     public const VERIFIED_KEY = 'token_verified';
     private const VERIFIED_TTL = 300;
 
-    public function apiLogin(String $endpoint, ?String $code = null, ?String $state = null)
-    {
-        if (Cache::has('session_kill_'.session()->getId())) {
-            return null;
-        }
-        if(!OvhApi::checkEndpoint($endpoint, false)) {
-            return null;
-        }
-
-        $ovhApi = new OvhApi($endpoint, session('state'));
-        if(!$ovhApi->doLogin($code, $state)) {
-            return null;
-        }
-
-        session(['endpoint' => $endpoint]);
-        session(['token' => $ovhApi->getToken()]);
-        return $this->prepareUser($endpoint, $ovhApi->getToken());
-    }
-
-    public function prepareUser(String $endpoint, $token)
+    /**
+     * @param bool $throw Let the API error go up instead of returning null, to display it on login
+     */
+    public function prepareUser(String $endpoint, $token, bool $throw = false)
     {
         if (Cache::has('session_kill_'.session()->getId())) {
             return null;
@@ -57,6 +39,9 @@ class OvhApiUserProvider implements UserProvider
                 $ovhApi->get('/v1/me');
             } catch (RequestException $e) {
                 session()->forget(self::VERIFIED_KEY);
+                if ($throw) {
+                    throw $e;
+                }
                 return null;
             }
             session([self::VERIFIED_KEY => ['hash' => $tokenHash, 'at' => time()]]);
@@ -90,17 +75,11 @@ class OvhApiUserProvider implements UserProvider
             return null;
         }
 
-        if(array_key_exists('token', $credentials)) {
-            return $this->prepareUser($credentials['endpoint'], $credentials['token']);
+        if (! array_key_exists('token', $credentials)) {
+            return null;
         }
 
-        if (! array_key_exists('code', $credentials)) {
-            return null;
-        }
-        if (! array_key_exists('state', $credentials)) {
-            return null;
-        }
-        return $this->apiLogin($credentials['endpoint'], $credentials['code'], $credentials['state']);
+        return $this->prepareUser($credentials['endpoint'], $credentials['token'], $credentials['throw'] ?? false);
     }
 
     public function validateCredentials(Authenticatable $user, array $credentials)

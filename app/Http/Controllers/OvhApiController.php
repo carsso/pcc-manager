@@ -29,58 +29,41 @@ class OvhApiController extends Controller
     {
         $ovhApi = new OvhApi($endpoint);
         $loginUrl = $ovhApi->prepareLogin($rightsType == 'read-only' ? true : false);
-        session(['state' => $ovhApi->getState()]);
+        session(['state' => $ovhApi->getToken()]);
         return redirect($loginUrl);
     }
 
-    public function redirect(Request $request, String $endpoint)
+    /**
+     * Return from OVHcloud, once the user has validated (or not) the consumer key requested by login()
+     */
+    public function redirect(String $endpoint)
     {
-        $code = $request->get('code');
-        if($state = $request->get('state')) {
-            if(!$code) {
-                $error = $request->get('error');
-                return redirect()->route('home')->withFlashError($error ? 'A login error has occured: ' . $error : 'A login error has occured')->withInput();
-            }
-            return $this->tryLogin($endpoint, $code, $state);
-        } elseif($state = session('state')) {
-            try {
-                return $this->tryLogin($endpoint, $code, $state);
-            } catch (RequestException $e) {
-                $response = $e->getResponse();
-                $error = null;
-                if ($response != null) {
-                    $json = json_decode($response->getBody(), true, 512, JSON_THROW_ON_ERROR);
-                    $errorCode = isset($json['errorCode']) ? ' ('.$json['errorCode'].')' : '';
-                    $error = $json['message'].$errorCode;
-                }
-                return redirect()->route('home')->withFlashError('A login error has occured : '.($error ? $error : $e->getMessage()))->withInput();
-            }
+        if(!$consumerKey = session('state')) {
+            return redirect()->route('pcc');
         }
-        return redirect()->route('pcc');
+        try {
+            return $this->tryLogin($endpoint, ['token' => $consumerKey, 'throw' => true]);
+        } catch (RequestException $e) {
+            $json = json_decode((string) $e->getResponse()?->getBody(), true);
+            $errorCode = isset($json['errorCode']) ? ' ('.$json['errorCode'].')' : '';
+            $error = isset($json['message']) ? $json['message'].$errorCode : $e->getMessage();
+            return redirect()->route('home')->withFlashError('A login error has occured : '.$error)->withInput();
+        }
     }
 
     public function token(String $endpoint, String $token)
     {
-        OvhApi::checkEndpoint($endpoint);
-
-        session()->invalidate();
-        session()->regenerateToken();
-        
-        if (Auth::attempt(['token' => $token, 'endpoint' => $endpoint])) {
-            return redirect()->route('pcc');
-        }
-
-        return $this->redirectWithErrror('home', 'Invalid credentials');
+        return $this->tryLogin($endpoint, ['token' => $token]);
     }
 
-    private function tryLogin(String $endpoint, ?String $code = null, ?String $state = null)
+    private function tryLogin(String $endpoint, array $credentials)
     {
         OvhApi::checkEndpoint($endpoint);
 
         session()->invalidate();
         session()->regenerateToken();
         
-        if (Auth::attempt(['code' => $code, 'state' => $state, 'endpoint' => $endpoint])) {
+        if (Auth::attempt($credentials + ['endpoint' => $endpoint])) {
             return redirect()->route('pcc');
         }
 

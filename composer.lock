@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4eb1cc5252a84edc4026b2c0b912b19f",
+    "content-hash": "a70503b1e2e7579b89e93c1e831d0cde",
     "packages": [
         {
             "name": "brick/math",
@@ -139,70 +139,6 @@
                 }
             ],
             "time": "2026-09-06T14:11:38+00:00"
-        },
-        {
-            "name": "carsso/oauth2-ovhcloud",
-            "version": "dev-main",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/carsso/oauth2-ovhcloud.git",
-                "reference": "605395b8e3b23a59f7dc62ca86a0593173fc172d"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/carsso/oauth2-ovhcloud/zipball/605395b8e3b23a59f7dc62ca86a0593173fc172d",
-                "reference": "605395b8e3b23a59f7dc62ca86a0593173fc172d",
-                "shasum": ""
-            },
-            "require": {
-                "ext-json": "*",
-                "league/oauth2-client": "^2.0",
-                "php": "^7.3 || ^8.0"
-            },
-            "require-dev": {
-                "mockery/mockery": "^1.4",
-                "php-parallel-lint/php-parallel-lint": "^1.3.1",
-                "phpunit/phpunit": "^9.5",
-                "squizlabs/php_codesniffer": "^3.6"
-            },
-            "default-branch": true,
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "1.0.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Carsso\\OAuth2\\Client\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Germain Carré",
-                    "email": "dev@germain.sh",
-                    "homepage": "https://github.com/carsso"
-                }
-            ],
-            "description": "OVHcloud OAuth 2.0 Client Provider for The PHP League OAuth2-Client",
-            "keywords": [
-                "authorisation",
-                "authorization",
-                "client",
-                "oauth",
-                "oauth2",
-                "ovh",
-                "ovhcloud"
-            ],
-            "support": {
-                "issues": "https://github.com/carsso/oauth2-ovhcloud/issues",
-                "source": "https://github.com/carsso/oauth2-ovhcloud/tree/main"
-            },
-            "time": "2022-01-30T22:16:08+00:00"
         },
         {
             "name": "clue/redis-protocol",
@@ -12127,7 +12063,6 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
-        "carsso/oauth2-ovhcloud": 20,
         "ovh/ovh": 20
     },
     "prefer-stable": true,

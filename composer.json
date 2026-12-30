@@ -7,7 +7,6 @@
     "require": {
         "php": "^8.3",
         "guzzlehttp/guzzle": "^7.9",
-        "carsso/oauth2-ovhcloud": "dev-main",
         "ovh/ovh": "dev-master", 
         "laravel/framework": "^13.0",
         "laravel/reverb": "^1.0",

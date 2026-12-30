@@ -26,11 +26,6 @@
         <div class="truncate">
             Consumer key: {{ Auth::user()->ovhApi->getToken() }}
         </div>
-        @if(Auth::user()->ovhApi->getToken() != Auth::user()->ovhApi->getToken(true))
-            <div class="whitespace-pre overflow-x-auto text-red-900 dark:text-red-300">
-                <pre><code>@json(Auth::user()->ovhApi->getToken(true), JSON_PRETTY_PRINT)</code></pre>
-            </div>
-        @endif
         <div class="truncate">
             Auto-login link:
             <a class="text-red-800 hover:text-red-600 dark:text-red-400 dark:hover:text-red-600" href="{{ route('login.token', ['endpoint' => Auth::user()->endpoint, 'token' => Auth::user()->ovhApi->getToken()]) }}">

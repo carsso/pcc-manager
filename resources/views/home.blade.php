@@ -14,7 +14,7 @@
             <h2 class="text-lg font-bold">Login with your OVHcloud account</h2>
             <div class="mt-4 grid gap-3 sm:grid-cols-3">
                 @foreach(config('ovh') as $endpoint => $config)
-                    @if($config['application_secret'] || $config['client_secret'])
+                    @if($config['application_secret'])
                         <a href="{{ route('login', ['endpoint' => $endpoint]) }}" class="btn btn-soft justify-start py-3 sm:flex-col sm:justify-center sm:py-4">
                             <span class="fi fi-{{ $config['flag'] }} text-3xl" aria-hidden="true"></span>
                             <span class="sm:text-center">
